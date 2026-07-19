@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>挑战关卡 - 森林小侦探</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+            margin-bottom: 30px;
+        }
+
+        .back-btn {
+            background: rgba(255,255,0.2);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,0.3);
+        }
+
+        .level-title {
+            text-align: center;
+            color: #ffd700;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .level-desc {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        .crime-scene {
+            background: rgba(255,255,255,0.95);
+            border-radius: 30px;
+            padding: 30px;
+            max-width: 800px;
+            margin: 0 auto 30px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .scene-title {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .scene-map {
+            width: 100%;
+            height: 350px;
+            background: linear-gradient(180deg, #87CEEB 0%, #90EE90 50%, #228B22 100%);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scene-ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(180deg, #90EE90 0%, #228B22 100%);
+        }
+
+        .scene-trees {
+            position: absolute;
+            bottom: 55%;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+
+        .tree {
+            width: 60px;
+            height: 80px;
+        }
+
+        .scene-evidence {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.3s;
+            z-index: 10;
+        }
+
+        .scene-evidence img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+            filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.3));
+        }
+
+        .scene-evidence:hover {
+            transform: scale(1.2);
+        }
+
+        .scene-evidence.selected {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1.2); }
+            50% { transform: scale(1.4); }
+        }
+
+        .evidence-detail {
+            position: absolute;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            pointer-events: none;
+            z-index: 20;
+            display: none;
+        }
+
+        .suspects-panel {
+            background: rgba(255,255,255,0.95);
+            border-radius: 30px;
+            padding: 30px;
+            max-width: 800px;
+            margin: 0 auto 30px;
+        }
+
+        .panel-title {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .suspects-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+        }
+
+        .suspect-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .suspect-card:hover {
+            transform: translateY(-5px);
+            background: #fff;
+        }
+
+        .suspect-card.selected {
+            border-color: #ffd700;
+            background: #fff3cd;
+        }
+
+        .suspect-card.confirmed {
+            border-color: #28a745;
+            background: #d4edda;
+            animation: confirmPulse 0.5s;
+        }
+
+        @keyframes confirmPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .suspect-icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+        }
+
+        .suspect-name {
+            font-size: 0.9rem;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .reasoning-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 30px;
+            padding: 30px;
+            max-width: 800px;
+            margin: 0 auto 30px;
+        }
+
+        .reasoning-title {
+            font-size: 1.2rem;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .reasoning-box {
+            width: 100%;
+            height: 100px;
+            border: 2px solid #ddd;
+            border-radius: 15px;
+            padding: 15px;
+            font-size: 1rem;
+            resize: none;
+            font-family: inherit;
+        }
+
+        .reasoning-box:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        .submit-btn {
+            display: block;
+            width: 200px;
+            margin: 0 auto;
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .submit-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 2.5rem;
+            font-weight: bold;
+            padding: 30px 50px;
+            border-radius: 20px;
+            z-index: 100;
+            transition: transform 0.3s;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .feedback.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .feedback.success {
+            background: #28a745;
+            color: white;
+        }
+
+        .feedback.wrong {
+            background: #dc3545;
+            color: white;
+        }
+
+        .congrats-text {
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .finish-btn {
+            background: linear-gradient(45deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+            display: none;
+        }
+
+        .finish-btn:hover {
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .level-title {
+                font-size: 1.5rem;
+            }
+
+            .scene-map {
+                height: 280px;
+            }
+
+            .suspects-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .suspect-icon {
+                font-size: 2rem;
+            }
+
+            .scene-evidence img {
+                width: 40px;
+                height: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">← 返回</button>
+        <div class="stars" id="starsDisplay"></div>
+    </div>
+
+    <h1 class="level-title">🚨 第三关：终极挑战</h1>
+    <p class="level-desc">案发现场有好多混合的脚印线索，请整合所有证据，锁定真正的"脚印嫌疑人"！</p>
+
+    <div class="crime-scene">
+        <div class="scene-title">🔍 案发现场：森林小屋前</div>
+        <div class="scene-map">
+            <div class="scene-ground"></div>
+            <div class="scene-trees">
+                <svg class="tree" viewBox="0 0 60 80">
+                    <rect x="25" y="50" width="10" height="30" fill="#8B4513"/>
+                    <ellipse cx="30" cy="40" rx="25" ry="35" fill="#228B22"/>
+                </svg>
+                <svg class="tree" viewBox="0 0 60 80">
+                    <rect x="25" y="50" width="10" height="30" fill="#8B4513"/>
+                    <ellipse cx="30" cy="40" rx="25" ry="35" fill="#32CD32"/>
+                </svg>
+                <svg class="tree" viewBox="0 0 60 80">
+                    <rect x="25" y="50" width="10" height="30" fill="#8B4513"/>
+                    <ellipse cx="30" cy="40" rx="25" ry="35" fill="#228B22"/>
+                </svg>
+            </div>
+
+            <!-- 全部替换为本地脚印图片 -->
+            <div class="scene-evidence" data-animal="cat" style="top: 65%; left: 15%;" onclick="selectEvidence('cat', this)">
+                <img src="cat-paw.png" alt="小猫脚印">
+            </div>
+
+            <div class="scene-evidence" data-animal="dog" style="top: 55%; left: 35%;" onclick="selectEvidence('dog', this)">
+                <img src="dog-paw.png" alt="小狗脚印">
+            </div>
+
+            <div class="scene-evidence" data-animal="chicken" style="top: 70%; left: 50%;" onclick="selectEvidence('chicken', this)">
+                <img src="chick-paw.png" alt="小鸡脚印">
+            </div>
+
+            <div class="scene-evidence" data-animal="rabbit" style="top: 60%; left: 70%;" onclick="selectEvidence('rabbit', this)">
+                <img src="rabbit-paw.png" alt="小兔脚印">
+            </div>
+
+            <div class="scene-evidence" data-animal="bear" style="top: 50%; left: 85%;" onclick="selectEvidence('bear', this)">
+                <img src="bear-paw.png" alt="小熊脚印">
+            </div>
+
+            <div class="scene-evidence" data-animal="cat" style="top: 75%; left: 25%;" onclick="selectEvidence('cat', this)">
+                <img src="cat-paw.png" alt="小猫脚印">
+            </div>
+
+            <div class="scene-evidence" data-animal="dog" style="top: 45%; left: 20%;" onclick="selectEvidence('dog', this)">
+                <img src="dog-paw.png" alt="小狗脚印">
+            </div>
+        </div>
+    </div>
+
+    <div class="suspects-panel">
+        <div class="panel-title">📋 嫌疑人名单</div>
+        <div class="suspects-grid">
+            <div class="suspect-card" data-animal="cat" onclick="toggleSuspect('cat')">
+                <div class="suspect-icon">🐱</div>
+                <div class="suspect-name">小猫</div>
+            </div>
+            <div class="suspect-card" data-animal="dog" onclick="toggleSuspect('dog')">
+                <div class="suspect-icon">🐕</div>
+                <div class="suspect-name">小狗</div>
+            </div>
+            <div class="suspect-card" data-animal="chicken" onclick="toggleSuspect('chicken')">
+                <div class="suspect-icon">🐔</div>
+                <div class="suspect-name">小鸡</div>
+            </div>
+            <div class="suspect-card" data-animal="rabbit" onclick="toggleSuspect('rabbit')">
+                <div class="suspect-icon">🐰</div>
+                <div class="suspect-name">小兔</div>
+            </div>
+            <div class="suspect-card" data-animal="bear" onclick="toggleSuspect('bear')">
+                <div class="suspect-icon">🐻</div>
+                <div class="suspect-name">小熊</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="reasoning-section">
+        <div class="reasoning-title">✍️ 说出你的推理理由</div>
+        <textarea class="reasoning-box" id="reasoningBox" placeholder="请告诉我，你是根据什么纹路特征找到小动物的？"></textarea>
+    </div>
+
+    <button class="submit-btn" onclick="submitAnswer()">提交破案结果</button>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="footer">
+        <button class="finish-btn" id="finishBtn" onclick="goToResults()">查看成果证书 →</button>
+    </div>
+
+    <script>
+        const correctAnimals = ['cat', 'dog', 'chicken', 'rabbit', 'bear'];
+        const selectedSuspects = new Set();
+        const collectedEvidence = new Set();
+
+        // 返回上一关第二关
+        function goBack() {
+            window.location.href = 'level2.html';
+        }
+
+        function selectEvidence(animal, element) {
+            element.classList.add('selected');
+            collectedEvidence.add(animal);
+            
+            const suspectCard = document.querySelector(`.suspect-card[data-animal="${animal}"]`);
+            if (suspectCard) {
+                suspectCard.classList.add('selected');
+                selectedSuspects.add(animal);
+            }
+
+            setTimeout(() => {
+                element.classList.remove('selected');
+            }, 500);
+        }
+
+        function toggleSuspect(animal) {
+            const card = document.querySelector(`.suspect-card[data-animal="${animal}"]`);
+            if (selectedSuspects.has(animal)) {
+                selectedSuspects.delete(animal);
+                card.classList.remove('selected');
+            } else {
+                selectedSuspects.add(animal);
+                card.classList.add('selected');
+            }
+        }
+
+        function submitAnswer() {
+            const reasoning = document.getElementById('reasoningBox').value.trim();
+            const feedback = document.getElementById('feedback');
+
+            const isCorrect = correctAnimals.every(a => selectedSuspects.has(a)) && selectedSuspects.size === correctAnimals.length;
+
+            if (isCorrect) {
+                feedback.innerHTML = '🎉 破案成功！<div class="congrats-text">你真是最棒的森林小侦探！</div>';
+                feedback.className = 'feedback success show';
+                
+                document.querySelectorAll('.suspect-card').forEach(card => {
+                    card.classList.add('confirmed');
+                });
+
+                localStorage.setItem('level3Stars', 3);
+                
+                setTimeout(() => {
+                    feedback.classList.remove('show');
+                    document.getElementById('finishBtn').style.display = 'inline-block';
+                }, 2000);
+            } else {
+                feedback.textContent = '😅 再仔细看看！';
+                feedback.className = 'feedback wrong show';
+                
+                setTimeout(() => {
+                    feedback.classList.remove('show');
+                }, 1500);
+            }
+        }
+
+        function goToResults() {
+            window.location.href = 'results.html';
+        }
+    </script>
+</body>
+</html>

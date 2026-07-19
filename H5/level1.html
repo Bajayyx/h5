@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>基础关卡 - 森林小侦探</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2d5a27 0%, #1e3d1a 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            color: #fff;
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .progress-bar {
+            flex: 1;
+            margin: 0 20px;
+            height: 15px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #ffd700;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .stars {
+            font-size: 1.5rem;
+        }
+
+        .level-title {
+            text-align: center;
+            color: #ffd700;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .level-desc {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            font-size: 1.1rem;
+            margin-bottom: 40px;
+        }
+
+        .game-area {
+            display: flex;
+            justify-content: space-between;
+            max-width: 900px;
+            margin: 0 auto;
+            gap: 40px;
+        }
+
+        .column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .item {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            user-select: none;
+        }
+
+        .item:hover {
+            transform: scale(1.05);
+        }
+
+        .item.selected {
+            border-color: #ffd700;
+            background: #fff3cd;
+            transform: scale(1.05);
+        }
+
+        .item.matched {
+            border-color: #28a745;
+            background: #d4edda;
+            pointer-events: none;
+            animation: matchPulse 0.5s;
+        }
+
+        .item.wrong {
+            border-color: #dc3545;
+            background: #f8d7da;
+            animation: shake 0.5s;
+        }
+
+        @keyframes matchPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .item-icon {
+            font-size: 4rem;
+            margin-bottom: 10px;
+        }
+
+        .item-name {
+            font-size: 1.2rem;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .connection-line {
+            position: absolute;
+            height: 3px;
+            background: #ffd700;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .connection-line.visible {
+            opacity: 1;
+        }
+
+        .feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 3rem;
+            font-weight: bold;
+            padding: 30px 50px;
+            border-radius: 20px;
+            z-index: 100;
+            transition: transform 0.3s;
+            pointer-events: none;
+        }
+
+        .feedback.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .feedback.correct {
+            background: #28a745;
+            color: white;
+        }
+
+        .feedback.wrong {
+            background: #dc3545;
+            color: white;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .next-btn {
+            background: linear-gradient(45deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+            display: none;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                flex-direction: column;
+            }
+
+            .level-title {
+                font-size: 1.5rem;
+            }
+
+            .item-icon {
+                font-size: 3rem;
+            }
+
+            .item-name {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">← 返回</button>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="stars" id="starsDisplay"></div>
+    </div>
+
+    <h1 class="level-title">📌 第一关：基础挑战</h1>
+    <p class="level-desc">把完整的脚印和对应的小动物准确连线！</p>
+
+    <div class="game-area">
+        <!-- 左侧：全部统一脚印图标 -->
+     <!-- 左侧：五种脚印图片 -->
+<div class="column" id="footprintsColumn">
+    <div class="item" data-type="footprint" data-animal="cat">
+        <div class="item-icon">
+            <img src="cat-paw.png" alt="小猫脚印" style="width: 90px; height: 90px; object-fit: contain;">
+        </div>
+        <div class="item-name"></div>
+    </div>
+
+    <div class="item" data-type="footprint" data-animal="chicken">
+        <div class="item-icon">
+            <img src="chick-paw.png" alt="小鸡脚印" style="width: 90px; height: 90px; object-fit: contain;">
+        </div>
+        <div class="item-name"></div>
+    </div>
+
+    <div class="item" data-type="footprint" data-animal="dog">
+        <div class="item-icon">
+            <img src="dog-paw.png" alt="小狗脚印" style="width: 90px; height: 90px; object-fit: contain;">
+        </div>
+        <div class="item-name"></div>
+    </div>
+
+    <div class="item" data-type="footprint" data-animal="rabbit">
+        <div class="item-icon">
+            <img src="rabbit-paw.png" alt="小兔脚印" style="width: 90px; height: 90px; object-fit: contain;">
+        </div>
+        <div class="item-name"></div>
+    </div>
+
+    <div class="item" data-type="footprint" data-animal="bear">
+        <div class="item-icon">
+            <img src="bear-paw.png" alt="小熊脚印" style="width: 90px; height: 90px; object-fit: contain;">
+        </div>
+        <div class="item-name"></div>
+    </div>
+</div>
+
+        <!-- 右侧：全部对应动物图标 -->
+        <div class="column" id="animalsColumn">
+            <div class="item" data-type="animal" data-animal="rabbit">
+                <div class="item-icon">🐰</div>
+                <div class="item-name">小兔子</div>
+            </div>
+            <div class="item" data-type="animal" data-animal="cat">
+                <div class="item-icon">🐱</div>
+                <div class="item-name">小猫</div>
+            </div>
+            <div class="item" data-type="animal" data-animal="bear">
+                <div class="item-icon">🐻</div>
+                <div class="item-name">小熊</div>
+            </div>
+            <div class="item" data-type="animal" data-animal="dog">
+                <div class="item-icon">🐕</div>
+                <div class="item-name">小狗</div>
+            </div>
+            <div class="item" data-type="animal" data-animal="chicken">
+                <div class="item-icon">🐔</div>
+                <div class="item-name">小鸡</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="footer">
+        <button class="next-btn" id="nextBtn" onclick="goToNextLevel()">下一关 →</button>
+    </div>
+
+    <script>
+        let selectedFootprint = null;
+        let selectedAnimal = null;
+        let matchedCount = 0;
+        const totalItems = 5;
+
+        function goBack() {
+            window.location.href = 'index.html';
+        }
+
+        function showFeedback(type, message) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = message;
+            feedback.className = 'feedback ' + type + ' show';
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 1000);
+        }
+
+        function updateProgress() {
+            const progress = (matchedCount / totalItems) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('starsDisplay').textContent = '★'.repeat(Math.ceil(progress / 20));
+        }
+
+        function checkMatch() {
+            if (selectedFootprint && selectedAnimal) {
+                const footprintAnimal = selectedFootprint.dataset.animal;
+                const animalAnimal = selectedAnimal.dataset.animal;
+
+                if (footprintAnimal === animalAnimal) {
+                    selectedFootprint.classList.add('matched');
+                    selectedAnimal.classList.add('matched');
+                    matchedCount++;
+                    updateProgress();
+                    showFeedback('correct', '✓ 正确！');
+                    
+                    if (matchedCount === totalItems) {
+                        setTimeout(() => {
+                            document.getElementById('nextBtn').style.display = 'inline-block';
+                            localStorage.setItem('level1Stars', Math.min(3, Math.ceil(matchedCount / 2)));
+                        }, 500);
+                    }
+                } else {
+                    selectedFootprint.classList.add('wrong');
+                    selectedAnimal.classList.add('wrong');
+                    showFeedback('wrong', '✗ 再试试！');
+                    
+                    setTimeout(() => {
+                        selectedFootprint.classList.remove('wrong', 'selected');
+                        selectedAnimal.classList.remove('wrong', 'selected');
+                    }, 500);
+                }
+
+                selectedFootprint = null;
+                selectedAnimal = null;
+            }
+        }
+
+        function handleClick(item) {
+            if (item.classList.contains('matched')) return;
+
+            const type = item.dataset.type;
+
+            if (type === 'footprint') {
+                if (selectedFootprint) {
+                    selectedFootprint.classList.remove('selected');
+                }
+                selectedFootprint = item;
+                item.classList.add('selected');
+            } else if (type === 'animal') {
+                if (selectedAnimal) {
+                    selectedAnimal.classList.remove('selected');
+                }
+                selectedAnimal = item;
+                item.classList.add('selected');
+            }
+
+            checkMatch();
+        }
+
+        function initGame() {
+            const items = document.querySelectorAll('.item');
+            items.forEach(item => {
+                item.addEventListener('click', () => handleClick(item));
+            });
+        }
+
+        function goToNextLevel() {
+            window.location.href = 'level2.html';
+        }
+
+        initGame();
+    </script>
+</body>
+</html>

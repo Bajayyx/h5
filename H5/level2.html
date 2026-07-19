@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>提升关卡 - 森林小侦探</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4a1942 0%, #2d1028 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            color: #fff;
+        }
+
+        .back-btn {
+            background: rgba(255,255,0.2);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,0.3);
+        }
+
+        .progress-bar {
+            flex: 1;
+            margin: 0 20px;
+            height: 15px;
+            background: rgba(255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #ffd700;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .stars {
+            font-size: 1.5rem;
+        }
+
+        .level-title {
+            text-align: center;
+            color: #ffd700;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .level-desc {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            font-size: 1.1rem;
+            margin-bottom: 40px;
+        }
+
+        .game-area {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .fragment-container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 30px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: none;
+        }
+
+        .fragment-title {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        .fragment-visual {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        /* 隐藏放大镜黄色圆环与遮罩阴影 */
+        .fragment-magnifier {
+            display: none;
+        }
+
+        .fragment-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 12px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .option-card {
+            background: rgba(255,255,255,0.9);
+            border-radius: 20px;
+            padding: 20px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .option-card:hover {
+            transform: scale(1.05);
+        }
+
+        .option-card.selected {
+            border-color: #ffd700;
+            background: #fff3cd;
+        }
+
+        .option-card.correct {
+            border-color: #28a745;
+            background: #d4edda;
+            pointer-events: none;
+            animation: correctPulse 0.5s;
+        }
+
+        .option-card.wrong {
+            border-color: #dc3545;
+            background: #f8d7da;
+            pointer-events: none;
+            animation: shake 0.5s;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .option-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .option-name {
+            font-size: 1rem;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 3rem;
+            font-weight: bold;
+            padding: 30px 50px;
+            border-radius: 20px;
+            z-index: 100;
+            transition: transform 0.3s;
+            pointer-events: none;
+        }
+
+        .feedback.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .feedback.correct {
+            background: #28a745;
+            color: white;
+        }
+
+        .feedback.wrong {
+            background: #dc3545;
+            color: white;
+        }
+
+        .clue-box {
+            background: rgba(255,215,0,0.1);
+            border: 2px solid #ffd700;
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            color: #ffd700;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .next-btn {
+            background: linear-gradient(45deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+            display: none;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .options-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px;
+            }
+
+            .level-title {
+                font-size: 1.5rem;
+            }
+
+            .fragment-container {
+                padding: 25px;
+            }
+
+            .fragment-visual {
+                width: 150px;
+                height: 150px;
+            }
+
+            .option-icon {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">← 返回</button>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="stars" id="starsDisplay"></div>
+    </div>
+
+    <h1 class="level-title">🔍 第二关：提升挑战</h1>
+    <p class="level-desc">屏幕上只出示了脚印的局部碎片，请仔细比对纹路，推理出这是哪只小动物的脚印！</p>
+
+    <div class="game-area">
+        <div class="fragment-container">
+            <div class="fragment-title">第 <span id="questionNumber">1</span> 题：这是谁的脚印碎片？</div>
+            <div class="fragment-visual">
+                <!-- 放大镜圆环已通过css隐藏，无需删除dom -->
+                <div class="fragment-magnifier"></div>
+                <img class="fragment-image" id="fragmentImage" src="cat-paw.png" alt="脚印碎片">
+            </div>
+            <div class="clue-box" id="clueBox">💡 提示：仔细观察纹路特征！</div>
+        </div>
+
+        <div class="options-grid" id="optionsGrid">
+            <div class="option-card" data-animal="cat" onclick="selectOption('cat')">
+                <div class="option-icon">🐱</div>
+                <div class="option-name">小猫</div>
+            </div>
+            <div class="option-card" data-animal="dog" onclick="selectOption('dog')">
+                <div class="option-icon">🐕</div>
+                <div class="option-name">小狗</div>
+            </div>
+            <div class="option-card" data-animal="chicken" onclick="selectOption('chicken')">
+                <div class="option-icon">🐔</div>
+                <div class="option-name">小鸡</div>
+            </div>
+            <div class="option-card" data-animal="rabbit" onclick="selectOption('rabbit')">
+                <div class="option-icon">🐰</div>
+                <div class="option-name">小兔</div>
+            </div>
+            <div class="option-card" data-animal="bear" onclick="selectOption('bear')">
+                <div class="option-icon">🐻</div>
+                <div class="option-name">小熊</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="footer">
+        <button class="next-btn" id="nextBtn" onclick="goToNextLevel()">下一关 →</button>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                animal: 'cat',
+                clue: '💡 提示：脚印像小巧梅花，长着五个圆圆的小花瓣！',
+                image: 'cat-paw.png'
+            },
+            {
+                animal: 'dog',
+                clue: '💡 提示：同样像梅花，但花瓣比小猫更大、更圆润！',
+                image: 'dog-paw.png'
+            },
+            {
+                animal: 'chicken',
+                clue: '💡 提示：脚印尖尖细细，形状如同三片竹叶！',
+                image: 'chick-paw.png'
+            },
+            {
+                animal: 'rabbit',
+                clue: '💡 提示：只有两根长长尖尖的脚趾，整体细长！',
+                image: 'rabbit-paw.png'
+            },
+            {
+                animal: 'bear',
+                clue: '💡 提示：脚掌宽大胖胖，脚趾短短的，是最大的脚印！',
+                image: 'bear-paw.png'
+            }
+        ];
+
+        let currentQuestion = 0;
+        let correctCount = 0;
+        let isAnswering = false;
+
+        function goBack() {
+            window.location.href = 'level1.html';
+        }
+
+        function showFeedback(type, message) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = message;
+            feedback.className = 'feedback ' + type + ' show';
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 1000);
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            const starNum = Math.min(3, Math.ceil(correctCount / 2));
+            document.getElementById('starsDisplay').textContent = '★'.repeat(starNum);
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) {
+                localStorage.setItem('level2Stars', Math.min(3, Math.ceil(correctCount / 2)));
+                document.getElementById('nextBtn').style.display = 'inline-block';
+                return;
+            }
+
+            const q = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = currentQuestion + 1;
+            document.getElementById('fragmentImage').src = q.image;
+            document.getElementById('clueBox').textContent = q.clue;
+
+            document.querySelectorAll('.option-card').forEach(card => {
+                card.className = 'option-card';
+            });
+
+            isAnswering = false;
+        }
+
+        function selectOption(animal) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const currentQ = questions[currentQuestion];
+            const selectedCard = document.querySelector(`[data-animal="${animal}"]`);
+
+            if (animal === currentQ.animal) {
+                selectedCard.classList.add('correct');
+                correctCount++;
+                updateProgress();
+                showFeedback('correct', '✓ 答对啦！');
+            } else {
+                selectedCard.classList.add('wrong');
+                const correctCard = document.querySelector(`[data-animal="${currentQ.animal}"]`);
+                setTimeout(() => {
+                    correctCard.classList.add('correct');
+                }, 300);
+                showFeedback('wrong', '✗ 再仔细观察碎片！');
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                loadQuestion();
+            }, 1500);
+        }
+
+        function goToNextLevel() {
+            window.location.href = 'level3.html';
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
